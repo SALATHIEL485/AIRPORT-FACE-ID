@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Face Detection + Firebase</title>
+<style>
+  body { margin: 0; font-family: Arial; background: #111; color: white; text-align: center; }
+  video, canvas { width: 80%; max-width: 700px; border-radius: 12px; margin-top: 15px; }
+  #status { margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h2>Real-Time Face Detection (MediaPipe + Firebase)</h2>
+<p id="status">Loading...</p>
+
+<video id="video" autoplay></video>  
+<canvas id="canvas"></canvas>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"></script>
+
+<script type="module">
+
+/* --------------------------------------------------
+    1. MEDIA PIPE IMPORT
+-------------------------------------------------- */
+import { FaceDetector, FilesetResolver }
+from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest";
+
+/* --------------------------------------------------
+    2. FIREBASE CONFIG
+       (Replace these values with your Firebase keys)
+-------------------------------------------------- */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* --------------------------------------------------
+    3. ELEMENTS
+-------------------------------------------------- */
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+
+/* --------------------------------------------------
+    4. START WEBCAM
+-------------------------------------------------- */
+navigator.mediaDevices.getUserMedia({ video: true })
+  .then(stream => {
+    video.srcObject = stream;
+    status.textContent = "Webcam started.";
+  })
+  .catch(err => {
+    status.textContent = "Camera error: " + err;
+  });
+
+/* --------------------------------------------------
+    5. INIT MEDIAPIPE
+-------------------------------------------------- */
+async function init() {
+  status.textContent = "Loading MediaPipe...";
+
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+  );
+
+  const faceDetector = await FaceDetector.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/face_detector.tflite"
+    },
+    runningMode: "VIDEO"
+  });
+
+  status.textContent = "FaceDetector ready ✔";
+
+  /* --------------------------------------------------
+      6. DETECTION LOOP
+  -------------------------------------------------- */
+  function detect() {
+    if (video.readyState >= 2) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const faces = faceDetector.detect(video);
+
+      faces.detections.forEach(det => {
+        const box = det.boundingBox;
+
+        // Draw bounding box
+        ctx.strokeStyle = "lime";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(box.originX, box.originY, box.width, box.height);
+
+        // Save to Firebase
+        db.collection("face_logs").add({
+          time: Date.now(),
+          x: box.originX,
+          y: box.originY,
+          width: box.width,
+          height: box.height
+        });
+      });
+    }
+
+    requestAnimationFrame(detect);
+  }
+
+  detect();
+}
+
+init();
+
+</script>
+</body>
+</html>
