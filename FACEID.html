@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Face Detection + Firebase</title>
 <style>
-  body { margin: 0; font-family: Arial; background: #111; color: white; text-align: center; }
+  body { margin:0; font-family: Arial; text-align:center; background:#111; color:white; }
   video, canvas { width: 80%; max-width: 700px; border-radius: 12px; margin-top: 15px; }
   #status { margin-top: 10px; }
 </style>
 </head>
 <body>
 
-<h2>Real-Time Face Detection (MediaPipe + Firebase)</h2>
+<h2>Real-Time Face Detection + Firebase</h2>
 <p id="status">Loading...</p>
 
-<video id="video" autoplay></video>  
+<video id="video" autoplay></video>
 <canvas id="canvas"></canvas>
 
 <!-- Firebase SDK -->
@@ -25,14 +25,14 @@
 <script type="module">
 
 /* --------------------------------------------------
-    1. MEDIA PIPE IMPORT
+   1. IMPORT MEDIAPIPE FACE DETECTOR
 -------------------------------------------------- */
-import { FaceDetector, FilesetResolver }
-from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest";
+import { FaceDetector, FilesetResolver } 
+from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.7";
 
 /* --------------------------------------------------
-    2. FIREBASE CONFIG
-       (Replace these values with your Firebase keys)
+   2. FIREBASE CONFIGURATION
+   Replace these with your own Firebase project keys
 -------------------------------------------------- */
 const firebaseConfig = {
   apiKey: "YOUR_API_KEY",
@@ -47,7 +47,7 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
 /* --------------------------------------------------
-    3. ELEMENTS
+   3. ELEMENTS
 -------------------------------------------------- */
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
@@ -55,7 +55,7 @@ const ctx = canvas.getContext("2d");
 const status = document.getElementById("status");
 
 /* --------------------------------------------------
-    4. START WEBCAM
+   4. START WEBCAM
 -------------------------------------------------- */
 navigator.mediaDevices.getUserMedia({ video: true })
   .then(stream => {
@@ -67,19 +67,18 @@ navigator.mediaDevices.getUserMedia({ video: true })
   });
 
 /* --------------------------------------------------
-    5. INIT MEDIAPIPE
+   5. INIT MEDIAPIPE FACE DETECTOR
 -------------------------------------------------- */
 async function init() {
   status.textContent = "Loading MediaPipe...";
 
   const vision = await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.7/wasm"
   );
 
   const faceDetector = await FaceDetector.createFromOptions(vision, {
     baseOptions: {
-      modelAssetPath:
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/face_detector.tflite"
+      modelAssetPath: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.7/face_detector.tflite"
     },
     runningMode: "VIDEO"
   });
@@ -87,7 +86,7 @@ async function init() {
   status.textContent = "FaceDetector ready ✔";
 
   /* --------------------------------------------------
-      6. DETECTION LOOP
+     6. DETECTION LOOP
   -------------------------------------------------- */
   function detect() {
     if (video.readyState >= 2) {
@@ -116,7 +115,6 @@ async function init() {
         });
       });
     }
-
     requestAnimationFrame(detect);
   }
 
